@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>E2SFCA 기법을 활용한 청주시 문화시설 접근성 분석</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0f1a2e;
+      --bg-deep: #0a1220;
+      --paper-inner: #f8f5f0;
+      --ink: #2c2620;
+      --muted: #6b5f52;
+      --line: #ddd4c8;
+      --accent: #b91c1c;
+      --accent-soft: #fce8e4;
+      --toc-title: #e8edf4;
+      --toc-link: #9aa8bc;
+      --toc-link-hover: #f87171;
+      --footer-text: #7b8ba3;
+      --nav-w: 168px;
+      --card-shadow: 0 4px 28px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg) 120px, var(--bg) 100%);
+    }
+    .layout {
+      display: flex;
+      width: min(1680px, calc(100vw - 28px));
+      max-width: none;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+    nav.toc {
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      width: var(--nav-w);
+      flex-shrink: 0;
+      padding: 24px 10px 24px 4px;
+      font-size: 13px;
+      max-height: 100vh;
+      overflow-y: auto;
+    }
+    nav.toc a {
+      display: block;
+      color: var(--toc-link);
+      text-decoration: none;
+      padding: 6px 0;
+      border-left: 2px solid transparent;
+      padding-left: 10px;
+      margin-left: -10px;
+    }
+    nav.toc a:hover, nav.toc a.active {
+      color: var(--toc-link-hover);
+      border-left-color: var(--toc-link-hover);
+    }
+    nav.toc .toc-title {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--toc-title);
+      margin-bottom: 12px;
+    }
+    nav.toc .toc-ext {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,.12);
+      font-size: 12px;
+      color: var(--toc-link);
+    }
+    nav.toc .toc-ext a { font-weight: 600; }
+    main {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 12px 72px 16px;
+    }
+    .site-title {
+      padding: 28px 14px 20px;
+    }
+    .site-title-inner {
+      width: min(1680px, calc(100vw - 28px));
+      max-width: none;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .site-title h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.4;
+      color: #f0f4fa;
+      letter-spacing: -0.02em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    section.block {
+      background: var(--paper-inner);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+    section.block h2 {
+      margin: 0 0 20px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--line);
+    }
+    section.block h3 { margin: 28px 0 12px; font-size: 1.05rem; font-weight: 600; }
+    p { margin: 0 0 14px; }
+    ul { margin: 0 0 14px; padding-left: 1.25em; }
+    li { margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 16px 0; }
+    th, td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; }
+    th { background: #efe8de; font-weight: 600; }
+    .formula {
+      background: #f0ebe3;
+      border-left: 4px solid var(--accent);
+      padding: 16px 20px;
+      margin: 16px 0;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 1.05rem;
+      overflow-x: auto;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 20px 0;
+      font-size: 14px;
+    }
+    .flow .step {
+      background: #f0ebe3;
+      border: 1px solid var(--line);
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+    .flow .arrow { color: var(--muted); font-weight: 700; }
+    .callout {
+      background: var(--accent-soft);
+      border: 1px solid #e8c4bc;
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 14px;
+      margin: 16px 0;
+    }
+    .map-section {
+      background: var(--paper-inner);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+      padding: 28px 32px 24px;
+      margin-bottom: 40px;
+    }
+    .map-section h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .map-frame-wrap {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #e5dfd6;
+    }
+    iframe.map-frame {
+      display: block;
+      width: 100%;
+      height: min(82vh, 900px);
+      min-height: 640px;
+      border: 0;
+    }
+    .compare-hint,
+    .facility-d0-lead {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0 0 14px;
+      line-height: 1.7;
+    }
+    .map-section h3 {
+      margin: 0 0 12px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .facility-d0-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 12px;
+    }
+    .facility-d0-head h3 {
+      margin: 0;
+      flex: 1;
+    }
+    .facility-d0-help-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .facility-d0-help-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid #bbb;
+      background: #fff;
+      color: #555;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 22px;
+      padding: 0;
+      text-align: center;
+    }
+    .facility-d0-help-btn:hover {
+      background: #f5f5f5;
+      border-color: #999;
+    }
+    .facility-d0-help-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: min(340px, 72vw);
+      padding: 12px 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+      z-index: 20;
+    }
+    .facility-d0-help-popover.is-open {
+      display: block;
+    }
+    .facility-d0-help-popover p {
+      margin: 0 0 8px;
+      font-weight: 500;
+    }
+    .facility-d0-help-popover p:last-child {
+      margin-bottom: 0;
+    }
+    .facility-d0-table {
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .facility-d0-table th {
+      font-size: 15px;
+      font-weight: 600;
+      background: #efe8de;
+    }
+    .facility-d0-table td {
+      font-weight: 500;
+    }
+    .compare-block + .compare-block {
+      margin-top: 36px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+    }
+    .compare-figure {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+    .compare-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 4px;
+      padding: 0 2px;
+      gap: 12px;
+    }
+    .compare-wrap {
+      margin: 0;
+      max-width: 100%;
+    }
+    .compare-slider {
+      position: relative;
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      aspect-ratio: 880 / 520;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 16px rgba(0,0,0,.12);
+      user-select: none;
+      background: #fff;
+      isolation: isolate;
+    }
+    .compare-slider .compare-base {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      vertical-align: top;
+    }
+    .compare-slider .compare-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      overflow: hidden;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .compare-slider .compare-overlay .compare-reveal {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      max-width: none;
+      object-fit: cover;
+      object-position: left center;
+      pointer-events: none;
+    }
+    .compare-slider .compare-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0%;
+      width: 3px;
+      margin-left: 0;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.15), 0 0 12px rgba(0,0,0,.25);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .compare-slider .compare-handle {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0,0,0,.2);
+      z-index: 4;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 44px;
+      text-align: center;
+    }
+    .compare-slider input.compare-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      opacity: 0;
+      cursor: ew-resize;
+      z-index: 10;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+    }
+    footer {
+      text-align: center;
+      color: var(--footer-text);
+      font-size: 13px;
+      padding: 24px;
+      background: var(--bg-deep);
+    }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.toc {
+        position: relative;
+        width: 100%;
+        max-height: none;
+        padding: 16px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+      }
+      nav.toc a { border: none; padding: 4px 0; margin: 0; }
+      main { padding: 20px; }
+    }
+</style>
+</head>
+<body>
+  
+  <header class="site-title">
+    <div class="site-title-inner">
+      <h1>E2SFCA 기법을 활용한 청주시 문화시설 접근성 분석</h1>
+    </div>
+  </header>
+
+  <div class="layout">
+    
+    <nav class="toc" aria-label="목차">
+      <div class="toc-title">목차 · 지도</div>
+      <a href="#background">연구 배경 및 목적</a>
+      <a href="#sources">데이터 출처 및 이용 자료</a>
+      <a href="#realistic">현실감 있는 분석</a>
+      <a href="#map">분석 결과 지도</a>
+      <a href="#hotspot">핫스팟 분석</a>
+      <div class="toc-ext"><a href="cheongju_report_method.html">→ 임시저장소</a></div>
+    </nav>
+
+    <main>
+      
+      
+      <section class="block" id="background">
+        <h2>연구 배경 및 목적</h2>
+        <p>
+          삶의 질을 향상하는 방법 중에는 문화수준을 높이는 방법이 있다. 문화예산에 비중이 높을수록,
+          문화시설 수가 많을수록 주민 삶의 질이 높게 나타났으며, 문화 활동과 문화향유를 더 하는 주민일수록
+          삶의 만족도가 높게 나타난다. (양지훈, 2019)
+        </p>
+        <p>
+          청주는 지속적으로 도시가 확장되고 있고 지역문화진흥법에 따라 법정문화도시로 지정된 도시이며
+          문화발전에 계속해서 힘쓰고 있다. 그러나 문화시설의 공간적 배치가 시민들의 수요를 충분히 반영하고
+          있는지에 대한 분석은 부족하다. 시설의 공간적 분포가 균등하지 않을 경우 특정 지역 주민들,
+          특히 외곽이나 인구 밀도가 높은 지역에서는 문화시설 부족 또는 접근성 격차가 발생할 가능성이 존재한다.
+        </p>
+        <p>
+          따라서 청주의 문화시설 접근성을 현실적으로 분석하기 위하여 수요(인구), 공급(문화시설과 크기),
+          거리에 따른 접근성 등을 모두 고려하는 E2SFCA 분석을 통해 청주 문화시설 공급의 불균형을 진단하고
+          향후 문화시설 입지 선정을 위한 기초자료를 제공한다.
+        </p>
+      </section>
+
+      
+      <section class="block" id="sources">
+        <h2>데이터 출처 및 이용 자료</h2>
+        <h3>공간·인구 기초 자료</h3>
+        <ul>
+          <li><strong>100m 격자 경계 및 인구 자료</strong> : 통계지리정보서비스(SGIS), 2024</li>
+          <li><strong>행정경계 SHP 파일</strong> : 국토교통부, 2025</li>
+        </ul>
+        <h3>문화시설 데이터</h3>
+        <p>
+          시설 명칭·주소 및 유형별 세부 자료를 수집·가공하여 E2SFCA 공급지수 산정에 활용하였습니다.
+        </p>
+        <table>
+          <thead>
+            <tr><th>유형</th><th>출처</th><th>공급지수 산정 자료</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>도서관</td>
+              <td>전국도서관표준데이터_문화체육관광부_2025</td>
+              <td>도서자료수, 열람좌석수</td>
+            </tr>
+            <tr>
+              <td>미술관</td>
+              <td>국내 문화체육관광 분야 미술관 시설 및 현황통계 데이터_한국문화정보원_2025</td>
+              <td>전시면적</td>
+            </tr>
+            <tr>
+              <td>박물관</td>
+              <td>국내 문화체육관광 분야 박물관 시설 및 소장자료 통계 데이터_한국문화정보원_2025</td>
+              <td>전시면적, 소장품수</td>
+            </tr>
+            <tr>
+              <td>공연장</td>
+              <td>충청북도공연장정보_충청북도_2025</td>
+              <td>객석수</td>
+            </tr>
+            <tr>
+              <td>영화관</td>
+              <td>충청북도영화관정보_충청북도_2025</td>
+              <td>좌석수</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      
+      <section class="map-section" id="realistic">
+        <h2>현실감 있는 분석</h2>
+        <div class="compare-block">
+          <p class="compare-hint">
+            단순 거리와 개수만을 고려하는 분석이 아닌 시설의 크기와 수요 인구를 고려한 2SFCA 분석을 실시하였습니다.
+          </p>
+          
+        <div class="compare-figure">
+          <div class="compare-labels">
+            <span>단순 거리 분석</span>
+            <span>2SFCA 분석</span>
+          </div>
+          <div class="compare-wrap">
+            <div class="compare-slider" id="analysisComparePop">
+              <img class="compare-base" src="report_assets/compare_general.png" alt="단순 거리 분석" width="880" height="520"/>
+              <div class="compare-overlay">
+                <img class="compare-reveal" src="report_assets/compare_2sfca.png" alt="2SFCA 분석" width="880" height="520"/>
+              </div>
+              <div class="compare-divider" aria-hidden="true"></div>
+              <div class="compare-handle" aria-hidden="true">◀▶</div>
+              <input type="range" class="compare-range" min="0" max="100" value="0" step="1"
+                aria-label="단순 거리 분석과 2SFCA 분석 비교 슬라이더"/>
+            </div>
+          </div>
+        </div>
+
+        </div>
+        <div class="compare-block">
+          <p class="compare-hint">
+            그러나 2SFCA 분석은 유효 범위 내에 있으면 같은 점수를 얻고 유효 범위를 넘어가는 순간 점수를 얻지 못한다는 단점이 있습니다.
+            따라서 시설과 가까울수록 방문 확률이 높아진다는 점을 반영하여 거리에 따라 점수를 다르게 부여하는 E2SFCA 분석을 실시하였습니다.
+          </p>
+          
+        <div class="compare-figure">
+          <div class="compare-labels">
+            <span>2SFCA 분석</span>
+            <span>E2SFCA 분석</span>
+          </div>
+          <div class="compare-wrap">
+            <div class="compare-slider" id="analysisCompareMethod">
+              <img class="compare-base" src="report_assets/compare_2sfca_method.png" alt="2SFCA 분석" width="880" height="520"/>
+              <div class="compare-overlay">
+                <img class="compare-reveal" src="report_assets/compare_e2sfca.png" alt="E2SFCA 분석" width="880" height="520"/>
+              </div>
+              <div class="compare-divider" aria-hidden="true"></div>
+              <div class="compare-handle" aria-hidden="true">◀▶</div>
+              <input type="range" class="compare-range" min="0" max="100" value="0" step="1"
+                aria-label="2SFCA 분석과 E2SFCA 분석 비교 슬라이더"/>
+            </div>
+          </div>
+        </div>
+
+        </div>
+        
+        <div class="compare-block" id="facility-d0">
+          <div class="facility-d0-head">
+            <h3>시설 유형별 유효 거리</h3>
+            <div class="facility-d0-help-wrap">
+              <button type="button" class="facility-d0-help-btn" id="facilityD0HelpBtn"
+                aria-label="유효 거리 출처 안내" aria-expanded="false" aria-controls="facilityD0HelpPopover">?</button>
+              <div class="facility-d0-help-popover" id="facilityD0HelpPopover" role="tooltip">
+                <p>출처 : 지역의 기초생활인프라 공급 현황 자료 및 분석 안내서(국토교통부, 2019)</p>
+                <p>유효거리는 위 연구에서 설문조사를 바탕으로 한 기초생활인프라 국가적 최저기준을 참고하였음</p>
+              </div>
+            </div>
+          </div>
+          <p class="facility-d0-lead">
+            시설 별 유효 거리도 다르게 하였습니다. 국토교통부 연구 자료를 참고하여 도보 방문 확률이 높은 도서관은 짧은 유효 거리를,
+            이 외에 차량 방문 확률이 높은 시설들은 긴 유효 거리를 부여하였습니다.
+          </p>
+          <table class="facility-d0-table">
+            <thead>
+              <tr><th>시설 유형</th><th>유효 거리</th><th>비고</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>도서관(일반)</td><td>1.3 km</td><td>도보 방문 중심</td></tr>
+              <tr><td>도서관(광역)</td><td>11.5 km</td><td>충청북도교육도서관、청주시립도서관</td></tr>
+              <tr><td>미술관</td><td>8.8 km</td><td>차량 방문 중심</td></tr>
+              <tr><td>박물관</td><td>8.8 km</td><td>차량 방문 중심</td></tr>
+              <tr><td>공연장</td><td>9.4 km</td><td>차량 방문 중심</td></tr>
+              <tr><td>영화관</td><td>9.4 km</td><td>차량 방문 중심</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        
+        <div class="compare-block">
+          <h3>종합 점수 반영 비율</h3>
+          <p class="facility-d0-lead">
+            종합 점수 반영에 시설별 반영 비율도 다르게 하였습니다. 자체 설문조사를 통해 선호하는 시설에 더 높은 가중치를 부여하여 현실감을 더했습니다.
+          </p>
+          <table class="facility-d0-table">
+            <thead>
+              <tr><th>시설 유형</th><th>종합 반영 비율</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>도서관</td><td>23.63%</td></tr>
+              <tr><td>미술관</td><td>15.44%</td></tr>
+              <tr><td>박물관</td><td>19.06%</td></tr>
+              <tr><td>공연장</td><td>20.35%</td></tr>
+              <tr><td>영화관</td><td>21.52%</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </section>
+
+      <section class="map-section" id="map">
+        <h2>분석 결과 지도</h2>
+        <div class="map-frame-wrap">
+          <iframe class="map-frame" title="청주 E2SFCA 분석 결과 지도" src="cheongju0526_2.html"></iframe>
+        </div>
+      </section>
+
+      <section class="map-section" id="hotspot">
+        <h2>getis-ord G* 핫스팟 분석</h2>
+        <p style="font-size:14px;color:#444;margin:0 0 12px;line-height:1.55;">
+          100m 격자별 종합 접근성(S)에 Getis-Ord Gi*를 적용한 결과입니다.
+          지도 좌측 상단 <strong>행정동 경계 표시</strong>로 행정동 경계·명칭을 켜고 끌 수 있습니다.
+        </p>
+        <div class="map-frame-wrap">
+          <iframe class="map-frame" title="청주 getis-ord G* 핫스팟 지도" src="cheongju_hotspot.html"></iframe>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  <footer>청주 E2SFCA 지도 · cheongju0526_2.html · cheongju_hotspot.html</footer>
+  
+  <script>
+    (function() {
+      var links = document.querySelectorAll("nav.toc a[href^='#']");
+      var sections = [];
+      links.forEach(function(a) {
+        var id = a.getAttribute("href");
+        if (id && id.charAt(0) === "#") {
+          var el = document.querySelector(id);
+          if (el) sections.push({ link: a, el: el });
+        }
+      });
+      function onScroll() {
+        var y = window.scrollY + 120;
+        var cur = sections[0];
+        sections.forEach(function(s) {
+          if (s.el.offsetTop <= y) cur = s;
+        });
+        links.forEach(function(a) { a.classList.remove("active"); });
+        if (cur) cur.link.classList.add("active");
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    })();
+  </script>
+
+  
+  <script>
+    (function() {
+      function initCompareSlider(root) {
+        var range = root.querySelector(".compare-range");
+        var overlay = root.querySelector(".compare-overlay");
+        var divider = root.querySelector(".compare-divider");
+        var handle = root.querySelector(".compare-handle");
+        var revealImg = root.querySelector(".compare-reveal");
+
+        function syncRevealWidth() {
+          var w = root.clientWidth;
+          if (revealImg && w > 0) revealImg.style.width = w + "px";
+        }
+
+        function apply() {
+          var v = range ? Number(range.value) : 0;
+          if (!isFinite(v)) v = 0;
+          var pct = Math.min(100, Math.max(0, v)) + "%";
+          if (overlay) overlay.style.width = pct;
+          if (divider) divider.style.left = pct;
+          if (handle) handle.style.left = pct;
+        }
+
+        syncRevealWidth();
+        apply();
+        root.__compareResize = function() {
+          syncRevealWidth();
+          apply();
+        };
+        if (range) {
+          range.addEventListener("input", apply);
+          range.addEventListener("change", apply);
+          range.addEventListener("pointerdown", function(e) { e.stopPropagation(); });
+        }
+      }
+
+      var sliders = document.querySelectorAll(".compare-slider");
+      sliders.forEach(initCompareSlider);
+      window.addEventListener("resize", function() {
+        sliders.forEach(function(root) {
+          if (root.__compareResize) root.__compareResize();
+        });
+      });
+    })();
+  </script>
+
+  <script>
+    (function() {
+      var btn = document.getElementById("facilityD0HelpBtn");
+      var pop = document.getElementById("facilityD0HelpPopover");
+      if (!btn || !pop) return;
+
+      function closePopover() {
+        pop.classList.remove("is-open");
+        btn.setAttribute("aria-expanded", "false");
+      }
+
+      function togglePopover() {
+        var open = pop.classList.toggle("is-open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+
+      btn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        togglePopover();
+      });
+
+      document.addEventListener("click", function(e) {
+        if (!pop.classList.contains("is-open")) return;
+        if (btn.contains(e.target) || pop.contains(e.target)) return;
+        closePopover();
+      });
+
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape") closePopover();
+      });
+    })();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>E2SFCA 기법을 활용한 청주시 문화시설 접근성 분석</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0f1a2e;
+      --bg-deep: #0a1220;
+      --paper-inner: #f8f5f0;
+      --ink: #2c2620;
+      --muted: #6b5f52;
+      --line: #ddd4c8;
+      --accent: #b91c1c;
+      --accent-soft: #fce8e4;
+      --toc-title: #e8edf4;
+      --toc-link: #9aa8bc;
+      --toc-link-hover: #f87171;
+      --footer-text: #7b8ba3;
+      --nav-w: 168px;
+      --card-shadow: 0 4px 28px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg) 120px, var(--bg) 100%);
+    }
+    .layout {
+      display: flex;
+      width: min(1680px, calc(100vw - 28px));
+      max-width: none;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+    nav.toc {
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      width: var(--nav-w);
+      flex-shrink: 0;
+      padding: 24px 10px 24px 4px;
+      font-size: 13px;
+      max-height: 100vh;
+      overflow-y: auto;
+    }
+    nav.toc a {
+      display: block;
+      color: var(--toc-link);
+      text-decoration: none;
+      padding: 6px 0;
+      border-left: 2px solid transparent;
+      padding-left: 10px;
+      margin-left: -10px;
+    }
+    nav.toc a:hover, nav.toc a.active {
+      color: var(--toc-link-hover);
+      border-left-color: var(--toc-link-hover);
+    }
+    nav.toc .toc-title {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--toc-title);
+      margin-bottom: 12px;
+    }
+    nav.toc .toc-ext {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,.12);
+      font-size: 12px;
+      color: var(--toc-link);
+    }
+    nav.toc .toc-ext a { font-weight: 600; }
+    main {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 12px 72px 16px;
+    }
+    .site-title {
+      padding: 28px 14px 20px;
+    }
+    .site-title-inner {
+      width: min(1680px, calc(100vw - 28px));
+      max-width: none;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .site-title h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.4;
+      color: #f0f4fa;
+      letter-spacing: -0.02em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    section.block {
+      background: var(--paper-inner);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+    section.block h2 {
+      margin: 0 0 20px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--line);
+    }
+    section.block h3 { margin: 28px 0 12px; font-size: 1.05rem; font-weight: 600; }
+    p { margin: 0 0 14px; }
+    ul { margin: 0 0 14px; padding-left: 1.25em; }
+    li { margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 16px 0; }
+    th, td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; }
+    th { background: #efe8de; font-weight: 600; }
+    .formula {
+      background: #f0ebe3;
+      border-left: 4px solid var(--accent);
+      padding: 16px 20px;
+      margin: 16px 0;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 1.05rem;
+      overflow-x: auto;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 20px 0;
+      font-size: 14px;
+    }
+    .flow .step {
+      background: #f0ebe3;
+      border: 1px solid var(--line);
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+    .flow .arrow { color: var(--muted); font-weight: 700; }
+    .callout {
+      background: var(--accent-soft);
+      border: 1px solid #e8c4bc;
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 14px;
+      margin: 16px 0;
+    }
+    .map-section {
+      background: var(--paper-inner);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+      padding: 28px 32px 24px;
+      margin-bottom: 40px;
+    }
+    .map-section h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .map-frame-wrap {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #e5dfd6;
+    }
+    iframe.map-frame {
+      display: block;
+      width: 100%;
+      height: min(82vh, 900px);
+      min-height: 640px;
+      border: 0;
+    }
+    .compare-hint,
+    .facility-d0-lead {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0 0 14px;
+      line-height: 1.7;
+    }
+    .map-section h3 {
+      margin: 0 0 12px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .facility-d0-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 12px;
+    }
+    .facility-d0-head h3 {
+      margin: 0;
+      flex: 1;
+    }
+    .facility-d0-help-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .facility-d0-help-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid #bbb;
+      background: #fff;
+      color: #555;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 22px;
+      padding: 0;
+      text-align: center;
+    }
+    .facility-d0-help-btn:hover {
+      background: #f5f5f5;
+      border-color: #999;
+    }
+    .facility-d0-help-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: min(340px, 72vw);
+      padding: 12px 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+      z-index: 20;
+    }
+    .facility-d0-help-popover.is-open {
+      display: block;
+    }
+    .facility-d0-help-popover p {
+      margin: 0 0 8px;
+      font-weight: 500;
+    }
+    .facility-d0-help-popover p:last-child {
+      margin-bottom: 0;
+    }
+    .facility-d0-table {
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .facility-d0-table th {
+      font-size: 15px;
+      font-weight: 600;
+      background: #efe8de;
+    }
+    .facility-d0-table td {
+      font-weight: 500;
+    }
+    .compare-block + .compare-block {
+      margin-top: 36px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+    }
+    .compare-figure {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+    .compare-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 4px;
+      padding: 0 2px;
+      gap: 12px;
+    }
+    .compare-wrap {
+      margin: 0;
+      max-width: 100%;
+    }
+    .compare-slider {
+      position: relative;
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      aspect-ratio: 880 / 520;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 16px rgba(0,0,0,.12);
+      user-select: none;
+      background: #fff;
+      isolation: isolate;
+    }
+    .compare-slider .compare-base {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      vertical-align: top;
+    }
+    .compare-slider .compare-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      overflow: hidden;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .compare-slider .compare-overlay .compare-reveal {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      max-width: none;
+      object-fit: cover;
+      object-position: left center;
+      pointer-events: none;
+    }
+    .compare-slider .compare-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0%;
+      width: 3px;
+      margin-left: 0;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.15), 0 0 12px rgba(0,0,0,.25);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .compare-slider .compare-handle {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0,0,0,.2);
+      z-index: 4;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 44px;
+      text-align: center;
+    }
+    .compare-slider input.compare-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      opacity: 0;
+      cursor: ew-resize;
+      z-index: 10;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+    }
+    footer {
+      text-align: center;
+      color: var(--footer-text);
+      font-size: 13px;
+      padding: 24px;
+      background: var(--bg-deep);
+    }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.toc {
+        position: relative;
+        width: 100%;
+        max-height: none;
+        padding: 16px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+      }
+      nav.toc a { border: none; padding: 4px 0; margin: 0; }
+      main { padding: 20px; }
+    }
+</style>
+</head>
+<body>
+  
+  <header class="site-title">
+    <div class="site-title-inner">
+      <h1>E2SFCA 기법을 활용한 청주시 문화시설 접근성 분석</h1>
+    </div>
+  </header>
+
+  <div class="layout">
+    
+    <nav class="toc" aria-label="목차">
+      <div class="toc-title">목차 · 방법론</div>
+      <a href="#intro">1. 연구 개요</a>
+      <a href="#scope">2. 분석 범위·데이터</a>
+      <a href="#method">3. E2SFCA 방법</a>
+      <a href="#params">4. 반경·공급·가중치</a>
+      <a href="#interpret">5. 결과 해석</a>
+      <div class="toc-ext"><a href="cheongju_report.html">→ 분석 결과 지도</a></div>
+    </nav>
+
+    <main>
+      
+      <section class="block" id="intro">
+        <h2>1. 연구 개요</h2>
+        <p>
+          도시 주민이 문화·생활 시설을 얼마나 쉽게 이용할 수 있는지를 공간적으로 평가하기 위해
+          <strong>2단계 부동 권역(FCA)</strong> 계열인 <strong>E2SFCA</strong>를 적용했습니다.
+          기존 2SFCA가 catchment 안에서는 동일 가중(0/1)을 두는 것과 달리,
+          E2SFCA는 시설까지 거리에 따라 가중이 연속적으로 감소하도록 설계되어,
+          “가까울수록 더 큰 영향”을 반영합니다.
+        </p>
+        <p>
+          시설 유형별로 서비스 반경과 공급 규모를 달리하고, 유형별 접근성을 정규화한 뒤
+          가중합하여 <strong>종합 점수 S</strong>를 산출했습니다. 이를 통해 유형별 취약 지역과
+          종합적 문화 접근성 패턴을 함께 비교할 수 있습니다.
+        </p>
+      </section>
+
+      <section class="block" id="scope">
+        <h2>2. 분석 범위·데이터</h2>
+        <h3>공간 범위</h3>
+        <ul>
+          <li>대상: 청주시 SIG A4 ∈ {43110,43111,43112,43113,43114}</li>
+          <li>수요: 다바·라바 <strong>100m</strong> 격자, 인구(<code>to_in_001</code>) 합계, 시 경계와 교차하는 격자만 사용</li>
+          <li>격자 수: <strong>15,361</strong>개</li>
+          <li>거리: 격자 중심점 ↔ 시설 좌표 <strong>직선거리(m)</strong>, 좌표계 EPSG:5179</li>
+        </ul>
+        <h3>공급 시설(청주 시설만)</h3>
+        <table>
+          <thead><tr><th>유형</th><th>시설 수</th><th>데이터 출처</th></tr></thead>
+          <tbody>
+            <tr><td>도서관</td><td>16</td><td>청주도서관.csv</td></tr>
+            <tr><td>미술관</td><td>8</td><td>청주미술관.csv</td></tr>
+            <tr><td>박물관</td><td>8</td><td>청주박물관.csv</td></tr>
+            <tr><td>공연장</td><td>15</td><td>청주공연장.csv</td></tr>
+            <tr><td>영화관</td><td>11</td><td>청주영화관.csv</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="block" id="method">
+        <h2>3. E2SFCA 방법</h2>
+        <h3>거리 가중 함수</h3>
+        <p>격자 <em>k</em>와 시설 <em>j</em> 사이 거리를 <em>d</em>라 할 때, 서비스 반경 <em>d₀</em> 이내에서만 가중이 부여됩니다.</p>
+        <div class="formula">
+          w(d) = 1 − (d / d₀)² &nbsp;&nbsp; (d &lt; d₀), &nbsp;&nbsp; w(d) = 0 &nbsp;(d ≥ d₀)
+        </div>
+        <div class="flow">
+          <span class="step">① 각 시설 j의 가중 인구 합<br/>Σ<sub>k</sub> P<sub>k</sub>·w(d<sub>k,j</sub>)</span>
+          <span class="arrow">→</span>
+          <span class="step">② R<sub>j</sub> = S<sub>j</sub> / (가중 인구 합)</span>
+          <span class="arrow">→</span>
+          <span class="step">③ 격자 i의 A<sub>i</sub> = Σ<sub>j</sub> R<sub>j</sub>·w(d<sub>i,j</sub>)</span>
+        </div>
+        <p>
+          <strong>1단계</strong>에서는 시설 <em>j</em>의 공급 <em>S<sub>j</sub></em>를 권역 내 인구 가중 합으로 나누어
+          1인당 공급 비율 <em>R<sub>j</sub></em>을 구하고,
+          <strong>2단계</strong>에서는 각 격자가 접근 가능한 모든 시설의 <em>R<sub>j</sub></em>를 거리 가중으로 합산하여
+          접근성 <em>A<sub>i</sub></em>를 산출합니다.
+        </p>
+        <div class="callout">
+          <strong>2SFCA와의 차이:</strong> catchment 내부를 모두 1로 처리하지 않고, 거리가 멀수록 w가 제곱적으로 줄어듭니다.
+          따라서 반경 <em>d₀</em>가 넓을수록 인구 분모가 커져 <em>R<sub>j</sub></em>이 희석될 수 있으며,
+          시설 바로 옆이라도 절대값이 작게 나올 수 있습니다.
+        </div>
+      </section>
+
+      <section class="block" id="params">
+        <h2>4. 반경·공급·종합 가중치</h2>
+        <h3>서비스 반경 d₀</h3>
+        <table>
+          <thead><tr><th>유형</th><th>d₀</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr><td>도서관(일반)</td><td>1.3 km</td><td>동네·소규모 도서관</td></tr>
+            <tr><td>도서관(광역)</td><td>11.5 km</td><td>충청북도교육도서관、청주시립도서관</td></tr>
+            <tr><td>미술관</td><td>8.8 km</td><td>—</td></tr>
+            <tr><td>박물관</td><td>8.8 km</td><td>—</td></tr>
+            <tr><td>공연장</td><td>9.4 km</td><td>—</td></tr>
+            <tr><td>영화관</td><td>9.4 km</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <h3>시설 공급량 S<sub>j</sub> (청주 내 max 정규화)</h3>
+        <ul>
+          <li>도서관: 0.5×(소장/max) + 0.5×(좌석/max)</li>
+          <li>미술관: 전시면적 / max 전시면적</li>
+          <li>박물관: 0.5×(전시면적/max) + 0.5×(소장/max)</li>
+          <li>공연장·영화관: 좌석 / max 좌석</li>
+        </ul>
+        <h3>종합 점수 S (지도·비교용)</h3>
+        <p>유형별 A<sub>i</sub>를 각 유형 전역 최댓값으로 나눈 뒤 아래 가중치로 합산합니다(합=1).</p>
+        <table>
+          <thead><tr><th>유형</th><th>가중치</th></tr></thead>
+          <tbody>
+            <tr><td>도서관</td><td>23.63%</td></tr>
+            <tr><td>미술관</td><td>15.44%</td></tr>
+            <tr><td>박물관</td><td>19.06%</td></tr>
+            <tr><td>공연장</td><td>20.35%</td></tr>
+            <tr><td>영화관</td><td>21.52%</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="block" id="interpret">
+        <h2>5. 결과 해석·지도 읽는 법</h2>
+        <ul>
+          <li><strong>유형별 격자색:</strong> 해당 유형의 E2SFCA 접근성 A<sub>i</sub>가 높을수록 진한 색입니다. 값이 0 이하이면 연회색으로 표시됩니다.</li>
+          <li><strong>색 범위:</strong> 각 유형·종합 점수의 <strong>99.5% 분위값</strong>을 상한으로 색을 매핑합니다(극단값 왜곡 완화).</li>
+          <li><strong>종합:</strong> 다섯 유형을 동일 스케일(0~1)로 맞춘 뒤 가중합한 S입니다. 단일 지표로 전체 패턴을 볼 때 사용합니다.</li>
+          <li><strong>인구 모드:</strong> E2SFCA와 무관하게 격자 <code>pop</code>만 시각화합니다.</li>
+        </ul>
+        <p>
+          <a href="cheongju_report.html"><strong>분석 결과 지도</strong></a>에서 시설 유형 전환·행정동 종합점수·순위를,
+          <a href="cheongju_report.html#hotspot"><strong>핫스팟 지도</strong></a>에서 100m 격자 Gi* 결과를 확인할 수 있습니다.
+        </p>
+      </section>
+
+    </main>
+  </div>
+  <footer>청주 E2SFCA 방법론 · cheongju_report_method.html</footer>
+  
+  <script>
+    (function() {
+      var links = document.querySelectorAll("nav.toc a[href^='#']");
+      var sections = [];
+      links.forEach(function(a) {
+        var id = a.getAttribute("href");
+        if (id && id.charAt(0) === "#") {
+          var el = document.querySelector(id);
+          if (el) sections.push({ link: a, el: el });
+        }
+      });
+      function onScroll() {
+        var y = window.scrollY + 120;
+        var cur = sections[0];
+        sections.forEach(function(s) {
+          if (s.el.offsetTop <= y) cur = s;
+        });
+        links.forEach(function(a) { a.classList.remove("active"); });
+        if (cur) cur.link.classList.add("active");
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    })();
+  </script>
+
+  
+</body>
+</html>
